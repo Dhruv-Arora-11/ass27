@@ -6,15 +6,16 @@ pipeline {
     }
 
     stages {
+
         stage('Environment Check') {
             steps {
                 bat 'docker --version'
                 bat 'docker-compose --version'
             }
         }
+
         stage('Checkout') {
             steps {
-                // Jenkins usually handles this via the job configuration
                 echo 'Checking out code...'
             }
         }
@@ -22,32 +23,37 @@ pipeline {
         stage('Build and Deploy') {
             steps {
                 script {
-                    echo 'Cleaning up existing containers...'
+
+                    echo 'Stopping old containers...'
                     bat "${DOCKER_COMPOSE} down --remove-orphans"
-                    echo 'Starting Docker Compose Build and Deploy...'
-                    // Build and run in detached mode
-                    bat "${DOCKER_COMPOSE} up --build -d"
+
+                    echo 'Starting containers...'
+                    bat "${DOCKER_COMPOSE} up -d"
+
                 }
             }
         }
 
-        stage('Verify') {
+        stage('Verify Running Containers') {
             steps {
                 script {
-                    echo 'Verifying running containers...'
-                    bat "docker ps"
+                    echo 'Checking running containers...'
+                    bat 'docker ps'
                 }
             }
         }
     }
 
     post {
+
         always {
             echo 'Pipeline completed.'
         }
+
         success {
             echo 'Deployment successful!'
         }
+
         failure {
             echo 'Deployment failed. Check logs.'
         }
